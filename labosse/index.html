@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="La Bosse">
 <meta name="theme-color" content="#0B2A18">
 <meta name="robots" content="noindex, nofollow">
@@ -38,9 +38,6 @@ html,body{margin:0;height:100%;background:#0B2A18;overflow:hidden;overscroll-beh
 #stage{position:fixed;left:0;top:0;width:390px;height:844px;transform-origin:0 0;overflow:hidden}
 #stage button{-webkit-appearance:none;appearance:none}
 html.mA{height:auto;min-height:calc(100% + env(safe-area-inset-top))}html.mA body{height:auto;min-height:calc(100vh + env(safe-area-inset-top))}
-html.mB,html.mB body{overflow:visible;height:100vh}html.mB #stage{position:absolute}
-html.mC{overflow:hidden;height:100vh}html.mC body{overflow:visible;height:100vh}html.mC #stage{position:absolute}
-html.mE,html.mE body{overflow:visible;height:auto;min-height:100vh}html.mE body{position:relative}html.mE #stage{position:absolute}
 </style>
 </head>
 <body>
@@ -1783,17 +1780,22 @@ html.mE,html.mE body{overflow:visible;height:auto;min-height:100vh}html.mE body{
       if (typeof t.__click === 'function') { if (t.hasAttribute && t.hasAttribute('disabled')) return; t.__click(e); return; }
     }
   });
-  var MODES = ['A', 'B', 'C', 'D', 'E'], mode = 'A';
-  try { mode = localStorage.getItem('lbMode') || 'A'; } catch (e) {}
-  function setMode(m) { mode = m; document.documentElement.className = 'm' + m; try { localStorage.setItem('lbMode', m); } catch (e) {} fit(); btn.textContent = 'réglage ' + m; }
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';
+  document.body.appendChild(probe);
   function fit() {
-    var w = window.innerWidth, h = window.innerHeight;
+    var w = window.innerWidth, h = window.innerHeight, root = stage.firstElementChild;
     var alone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    if (mode !== 'D' && alone && window.screen && w < h) h = Math.max(h, w === screen.width ? screen.height : h);
-    var s = w / 390, hh = h / s, root = stage.firstElementChild;
-    if (hh >= (mode === 'D' ? 760 : 826) && hh <= 980) {
-      stage.style.height = hh + 'px'; if (root) root.style.height = hh + 'px';
-      stage.style.transform = 'scale(' + s + ')'; stage.style.borderRadius = '0';
+    var under = alone && parseFloat(getComputedStyle(probe).paddingTop) > 0;   // la page passe sous la barre d'état
+    document.documentElement.className = under ? 'mA' : '';
+    if (under && window.screen && w < h && w === screen.width) h = Math.max(h, screen.height);
+    var s = w / 390, v = h / s, cut = 0, mode = 'fit';
+    if (v >= 826 && v <= 980) mode = 'fill';
+    else if (v >= 750 && v < 826 && w < h) { mode = 'fill'; cut = Math.min(40, 844 - v); }   // barre d'état pleine : on récupère la marge du haut
+    if (mode === 'fill') {
+      var rh = v + cut;
+      stage.style.height = rh + 'px'; if (root) root.style.height = rh + 'px';
+      stage.style.transform = 'translate(0,' + (-cut * s) + 'px) scale(' + s + ')'; stage.style.borderRadius = '0';
     } else {
       s = Math.min(w / 390, h / 844);
       stage.style.height = '844px'; if (root) root.style.height = '844px';
@@ -1802,12 +1804,6 @@ html.mE,html.mE body{overflow:visible;height:auto;min-height:100vh}html.mE body{
     }
   }
   window.__fit = fit;
-  // bouton temporaire de mise au point (à retirer)
-  var btn = document.createElement('button');
-  btn.style.cssText = 'position:fixed;left:6px;top:44%;z-index:9;font:600 12px -apple-system,sans-serif;color:#10190B;background:#B9E07A;border:0;padding:8px 10px;border-radius:14px';
-  document.body.appendChild(btn);
-  btn.addEventListener('click', function (e) { e.stopPropagation(); setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); });
-  setMode(mode);
   // la page elle-même ne doit pas défiler, seules les listes internes
   document.addEventListener('touchmove', function (e) {
     for (var t = e.target; t && t !== document.body && t.nodeType === 1; t = t.parentNode) {
@@ -1816,7 +1812,7 @@ html.mE,html.mE body{overflow:visible;height:auto;min-height:100vh}html.mE body{
     }
     e.preventDefault();
   }, { passive: false });
-  window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+  window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit); fit();
 })();
 </script>
 <script>
