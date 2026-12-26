@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="La Bosse">
 <meta name="theme-color" content="#0B2A18">
 <meta name="robots" content="noindex, nofollow">
@@ -1786,21 +1786,24 @@ html.mA{height:auto;min-height:calc(100% + env(safe-area-inset-top))}html.mA bod
   function fit() {
     var w = window.innerWidth, h = window.innerHeight, root = stage.firstElementChild;
     var alone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    var under = alone && parseFloat(getComputedStyle(probe).paddingTop) > 0;   // la page passe sous la barre d'état
+    var sim = /[#&]sim=(\d+)/.exec(location.hash), top = sim ? +sim[1] : (alone ? parseFloat(getComputedStyle(probe).paddingTop) || 0 : 0);
+    var under = top > 0;   // la page passe sous la barre d'état
     document.documentElement.className = under ? 'mA' : '';
-    if (under && window.screen && w < h && w === screen.width) h = Math.max(h, screen.height);
-    var s = w / 390, v = h / s, cut = 0, mode = 'fit';
+    if (under && !sim && window.screen && w < h && w === screen.width) h = Math.max(h, screen.height);
+    var s = w / 390, off = under ? Math.round(top * 0.6) : 0, v = (h - off) / s, cut = 0, mode = 'fit';
     if (v >= 826 && v <= 980) mode = 'fill';
-    else if (v >= 750 && v < 826 && w < h) { mode = 'fill'; cut = Math.min(40, 844 - v); }   // barre d'état pleine : on récupère la marge du haut
+    else if (v >= 750 && v < 826 && w < h) { mode = 'fill'; cut = under ? 0 : Math.min(40, 844 - v); }
     if (mode === 'fill') {
       var rh = v + cut;
       stage.style.height = rh + 'px'; if (root) root.style.height = rh + 'px';
-      stage.style.transform = 'translate(0,' + (-cut * s) + 'px) scale(' + s + ')'; stage.style.borderRadius = '0';
+      stage.style.transform = 'translate(0,' + (off - cut * s) + 'px) scale(' + s + ')'; stage.style.borderRadius = '0';
+      // sous la barre d'état : le haut de l'écran (photo ou fond) est prolongé en miroir
+      stage.style.webkitBoxReflect = under ? 'above 0px' : '';
     } else {
       s = Math.min(w / 390, h / 844);
       stage.style.height = '844px'; if (root) root.style.height = '844px';
       stage.style.transform = 'translate(' + ((w - 390 * s) / 2) + 'px,' + ((h - 844 * s) / 2) + 'px) scale(' + s + ')';
-      stage.style.borderRadius = (w - 390 * s > 24) ? '44px' : '0';
+      stage.style.borderRadius = (w - 390 * s > 24) ? '44px' : '0'; stage.style.webkitBoxReflect = '';
     }
   }
   window.__fit = fit;
