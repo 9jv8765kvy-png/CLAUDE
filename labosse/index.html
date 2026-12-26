@@ -1761,7 +1761,7 @@ html,body{margin:0;height:100%;background:#0B2A18;overflow:hidden;overscroll-beh
     queued = false;
     var out = [], vals = comp.renderVals();
     for (var c = TPL.firstChild; c; c = c.nextSibling) build(c, vals, out);
-    sync(stage, out);
+    sync(stage, out); fit();
   }
   window.DCLogic = function (props) { this.props = props || {}; this.state = {}; };
   window.DCLogic.prototype.setState = function (p) {
@@ -1780,11 +1780,23 @@ html,body{margin:0;height:100%;background:#0B2A18;overflow:hidden;overscroll-beh
     }
   });
   function fit() {
-    var w = window.innerWidth, h = window.innerHeight, s = Math.min(w / 390, h / 844);
-    var full = Math.abs(w / h - 390 / 844) < 0.02 || (s * 390 > w - 2 && s * 844 > h - 2);
-    stage.style.transform = 'translate(' + ((w - 390 * s) / 2) + 'px,' + ((h - 844 * s) / 2) + 'px) scale(' + s + ')';
-    stage.style.borderRadius = (w - 390 * s > 24 && !full) ? '44px' : '0';
+    var w = window.innerWidth, h = window.innerHeight;
+    // ouvert depuis l'écran d'accueil : la hauteur utile est celle de l'écran entier
+    var alone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (alone && window.screen && w < h) h = Math.max(h, w === screen.width ? screen.height : h);
+    var s = w / 390, hh = h / s, root = stage.firstElementChild;
+    if (hh >= 826 && hh <= 980) {
+      // format téléphone : on remplit tout l'écran
+      stage.style.height = hh + 'px'; if (root) root.style.height = hh + 'px';
+      stage.style.transform = 'scale(' + s + ')'; stage.style.borderRadius = '0';
+    } else {
+      s = Math.min(w / 390, h / 844);
+      stage.style.height = '844px'; if (root) root.style.height = '844px';
+      stage.style.transform = 'translate(' + ((w - 390 * s) / 2) + 'px,' + ((h - 844 * s) / 2) + 'px) scale(' + s + ')';
+      stage.style.borderRadius = (w - 390 * s > 24) ? '44px' : '0';
+    }
   }
+  window.__fit = fit;
   window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit); fit();
 })();
 </script>
